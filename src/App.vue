@@ -110,10 +110,10 @@ const trendPoints=computed(()=>{const t=dashboard.value.trend||[],max=Math.max(1
 </script>
 
 <template>
-  <main v-if="!session.token" class="login"><div class="brand">W / 仓储工作台</div><h1>让每一件库存有据可查</h1><p>独立实现 · 业务审核 · 多 Agent 协同</p><form @submit.prevent="login"><label>用户名<input v-model="username" autocomplete="username" required></label><label>密码<input v-model="password" type="password" autocomplete="current-password" required></label><button :disabled="loading">登录工作台</button></form><p role="alert" class="error">{{error}}</p></main>
+  <main v-if="!session.token" class="login"><div class="brand">W / 仓储工作台</div><h1>让每一件库存有据可查</h1><p>库存可追溯 · 业务审核 · 多 Agent 协同</p><form @submit.prevent="login"><label>用户名<input v-model="username" autocomplete="username" required></label><label>密码<input v-model="password" type="password" autocomplete="current-password" required></label><button :disabled="loading">登录工作台</button></form><p role="alert" class="error">{{error}}</p></main>
   <div v-else class="shell">
     <aside><div class="brand">W / 仓储工作台</div><small>OPERATIONS & AGENTS</small><nav><button v-for="m in menus" :key="m.id" :class="{active:page===m.id}" @click="page=m.id">{{m.label||names[m.id]}}</button></nav><div class="identity">{{session.user?.username}} · {{session.user?.role}}<button class="quiet" @click="logout">退出登录</button></div></aside>
-    <main class="workspace"><header><div><small>WAREHOUSE / {{page.toUpperCase()}}</small><h1>{{menus.find(m=>m.id===page)?.label||names[page]}}</h1></div><span class="badge">独立复刻 · 本地数据</span></header>
+    <main class="workspace"><header><div><small>WAREHOUSE / {{page.toUpperCase()}}</small><h1>{{menus.find(m=>m.id===page)?.label||names[page]}}</h1></div><span class="badge">WMS · 仓储协同</span></header>
       <p v-if="error" role="alert" class="error">{{error}}</p><p v-if="notice" role="status" class="notice">{{notice}}</p>
       <section v-if="page==='dashboard'">
         <div class="toolbar"><p>库存、待办与预警概况</p><select v-model="days"><option :value="7">近7天</option><option :value="30">近30天</option></select><button class="quiet" @click="safely(load)">刷新</button></div>

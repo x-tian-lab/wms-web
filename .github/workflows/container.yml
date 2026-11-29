@@ -18,7 +18,7 @@ jobs:
           set -euo pipefail
           docker run --rm --add-host business:127.0.0.1 --add-host agent:127.0.0.1 wms-container-check nginx -t
           trap 'docker rm -f wms-web-check >/dev/null 2>&1 || true' EXIT
-          docker run -d --name wms-web-check --add-host business:127.0.0.1 --add-host agent:127.0.0.1 -p 127.0.0.1:18090:80 wms-container-check
+          docker run -d --name wms-web-check --add-host business:127.0.0.1 --add-host agent:127.0.0.1 -p 127.0.0.1:18090:8080 wms-container-check
           for attempt in $(seq 1 20); do
             if curl --fail --silent http://127.0.0.1:18090/healthz; then
               curl --fail --silent http://127.0.0.1:18090/ | grep -q 'id="app"'

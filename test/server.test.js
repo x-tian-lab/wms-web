@@ -73,3 +73,53 @@ test('proxy rejects oversized declared and streamed request bodies',async()=>{
   const ok=await fetch(url+'/api/test',{method:'POST',body:'{}'});assert.equal(ok.status,200);assert.equal(ok.headers.get('cache-control'),'no-store');
  }finally{await close(server);await close(upstream);}
 });
+
+test('upstream mid-stream TCP reset does not crash the proxy process',async()=>{
+ const upstream=http.createServer((req,res)=>{
+  if(req.url==='/agent/reset'){
+   res.writeHead(200,{'Content-Type':'text/event-stream'});
+   res.write('data: {"text":"partial"}\n\n');
+   setTimeout(()=>res.socket.destroy(),20);
+   return;
+  }
+  res.writeHead(200,{'Content-Type':'application/json'}).end('{"ok":true}');
+ });
+ const base=await listen(upstream),proxy=createWebServer({business:base,agent:base}),url=await listen(proxy);
+ try{
+  const res=await fetch(url+'/agent/reset');
+  assert.equal(res.status,200);
+  await assert.rejects(async()=>{await res.text();});
+  assert.equal((await fetch(url+'/healthz')).status,200);
+  assert.equal((await fetch(url+'/api/ok')).status,200);
+ }finally{await close(proxy);await close(upstream);}
+});
+
+test('proxy blocks middle-segment matrix bypass, encoded slashes, dot-segments and hop-by-hop headers',async()=>{
+ let seenHeaders=null;
+ const upstream=http.createServer((req,res)=>{
+  seenHeaders=req.headers;
+  req.resume();
+  res.writeHead(200,{'Content-Type':'application/json','Connection':'x-upstream-hop','x-upstream-hop':'drop-me'}).end('{}');
+ });
+ const base=await listen(upstream),server=createWebServer({business:base,agent:base,loginBurst:1,loginPerMinute:1}),url=await listen(server);
+ try{
+  assert.equal((await fetch(url+'/api/auth/login',{method:'POST',body:'{}'})).status,200);
+  assert.equal((await fetch(url+'/api/auth;x/login',{method:'POST',body:'{}'})).status,429);
+  assert.equal((await fetch(url+'/api/x/../auth/login',{method:'POST',body:'{}'})).status,429);
+  assert.equal((await fetch(url+'/api/x/%2e%2e/internal/shutdown')).status,404);
+  assert.equal((await fetch(url+'/api/auth%2flogin',{method:'POST',body:'{}'})).status,400);
+  assert.equal((await fetch(url+'/api/test%5cfoo')).status,400);
+  const res=await new Promise((resolve,reject)=>{
+   const req=http.request(url+'/api/headers',{method:'GET',headers:{Connection:'x-client-hop','x-client-hop':'secret','x-keep':'yes'}},reply=>{
+    reply.resume();
+    reply.on('end',()=>resolve({status:reply.statusCode,headers:reply.headers}));
+   });
+   req.on('error',reject);
+   req.end();
+  });
+  assert.equal(res.status,200);
+  assert.equal(seenHeaders['x-client-hop'],undefined);
+  assert.equal(seenHeaders['x-keep'],'yes');
+  assert.equal(res.headers['x-upstream-hop'],undefined);
+ }finally{await close(server);await close(upstream);}
+});

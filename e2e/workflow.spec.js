@@ -18,7 +18,7 @@ test('operator creates/submits, auditor approves, inventory and dashboard agree'
  await page.locator('tbody tr').filter({hasText:'SUBMITTED'}).first().getByRole('button',{name:'审核通过',exact:true}).click();await expect(page.locator('tbody tr').first()).toContainText('APPROVED');
  await page.getByRole('button',{name:'库存与流水',exact:true}).click();await expect(page.locator('tbody tr').first()).toContainText('100');
  await page.getByRole('button',{name:'总览',exact:true}).click();await expect(page.locator('tbody')).toContainText('100');await expect(page.getByRole('img',{name:'每日正向和负向库存流水趋势'})).toBeVisible();
- await page.screenshot({path:'../../learning/browser-round3-workflow.png',fullPage:true});
+ await page.screenshot({path:process.env.E2E_SCREENSHOT_PATH||'test-results/workflow.png',fullPage:true});
 });
 
 test('chat usage, interrupted network and account isolation',async({page})=>{

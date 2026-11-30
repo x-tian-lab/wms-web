@@ -59,7 +59,9 @@ test('createApiClient handles non-JSON 502 responses and clears session on 401',
 test('nginx.conf enforces matrix-parameter-safe login rate limit, non-root port and index no-cache', () => {
   const conf = fs.readFileSync(path.join(root, 'nginx.conf'), 'utf8');
   assert.match(conf, /listen\s+8080;/);
-  assert.match(conf, /=\s+\/index\.html\s+no-cache;/);
+  assert.match(conf, /^\s+\/\s+no-cache;/m);
+  assert.match(conf, /^\s+\/index\.html\s+no-cache;/m);
+  assert.doesNotMatch(conf, /^\s+=\s+\//m);
   const loginRegexMatch = conf.match(/location\s+~\s+"([^"]*login[^"]*)"/);
   assert.ok(loginRegexMatch, 'login regex location missing');
   const loginRe = new RegExp(loginRegexMatch[1]);
